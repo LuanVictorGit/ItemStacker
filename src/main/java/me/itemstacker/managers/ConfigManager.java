@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -30,6 +31,7 @@ public final class ConfigManager {
 	private final Map<Material, Set<Short>> blockedData = new EnumMap<>(Material.class);
 	private final Set<String> ignoredWorlds = new HashSet<>();
 	private final Set<String> ignoredTags = new HashSet<>();
+	private final Set<String> separateTags = new HashSet<>();
 	private static final Method SCOREBOARD_TAGS = scoreboardTags();
 
 	public ConfigManager(Plugin plugin) {
@@ -60,6 +62,7 @@ public final class ConfigManager {
 
 		for (String world : section.getStringList("ignored_worlds")) ignoredWorlds.add(world.trim().toLowerCase(Locale.ROOT));
 		for (String entityTag : section.getStringList("ignore_entity_tags")) ignoredTags.add(entityTag.trim());
+		for (String entityTag : section.getStringList("separate_entity_tags")) separateTags.add(entityTag.trim());
 
 		ConfigurationSection perMaterial = section.getConfigurationSection("stack_limits");
 		if (perMaterial != null) {
@@ -123,6 +126,21 @@ public final class ConfigManager {
 			return false;
 		}
 		return false;
+	}
+
+	/**
+	 * The separate_entity_tags an item carries. Items are only stacked with items that have the same mark, so a group that
+	 * another plugin tagged (and may keep longer on the ground) never mixes with ordinary items.
+	 */
+	public String mark(Entity entity) {
+		if (separateTags.isEmpty() || SCOREBOARD_TAGS == null) return "";
+		try {
+			TreeSet<String> found = new TreeSet<>();
+			for (Object entityTag : (Set<?>) SCOREBOARD_TAGS.invoke(entity)) if (separateTags.contains(entityTag)) found.add((String) entityTag);
+			return String.join(",", found);
+		} catch (ReflectiveOperationException e) {
+			return "";
+		}
 	}
 
 	/** Looked up by name: the plugin still builds against an API older than scoreboard tags. */

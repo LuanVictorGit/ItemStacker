@@ -1,5 +1,6 @@
 package me.itemstacker;
 
+import java.util.Locale;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -13,6 +14,7 @@ import me.itemstacker.commands.ItemStackerCommand;
 import me.itemstacker.listeners.GeneralListeners;
 import me.itemstacker.managers.ConfigManager;
 import me.itemstacker.managers.Manager;
+import me.itemstacker.utils.Channels;
 import me.itemstacker.utils.Platform;
 import me.itemstacker.utils.Store;
 import me.itemstacker.utils.Visuals;
@@ -43,7 +45,38 @@ public class Core extends JavaPlugin {
 	@Override
 	public void onLoad() {
 		instance = this;
+		// loaded with players online: a previous instance that failed halfway may have left its handlers behind
+		dropHandlers();
 		bootPackets();
+	}
+
+	private void dropHandlers() {
+		int dropped = Channels.drop("pe-", "-" + getName().toLowerCase(Locale.ROOT));
+		if (dropped > 0) getLogger().info("Removed " + dropped + " network handler(s) left by a previous instance");
+	}
+
+	/**
+	 * PacketEvents gives up if one online player is half disconnected while the plugin is being loaded. Start again a
+	 * couple of seconds later, when that player is gone, instead of running without names until a restart.
+	 */
+	private void startPackets(final int attempt) {
+		if (!packets) return;
+		try {
+			PacketEvents.getAPI().init();
+			manager.visuals = new Visuals(manager);
+		} catch (Throwable t) {
+			shutdownPackets();
+			if (attempt >= 3) {
+				getLogger().log(Level.WARNING, "PacketEvents could not be started, stack names are disabled", t);
+				return;
+			}
+			getLogger().info("PacketEvents is not ready yet, starting it again in 2 seconds");
+			Bukkit.getScheduler().runTaskLater(this, () -> {
+				dropHandlers();
+				bootPackets();
+				startPackets(attempt + 1);
+			}, 40L);
+		}
 	}
 
 	private void bootPackets() {
@@ -66,14 +99,7 @@ public class Core extends JavaPlugin {
 		configManager = new ConfigManager(this);
 		Platform platform = new Platform(this);
 		manager = new Manager(this, configManager, platform, new Store(this, platform));
-		if (packets) {
-			try {
-				PacketEvents.getAPI().init();
-				manager.visuals = new Visuals(manager);
-			} catch (Throwable t) {
-				getLogger().log(Level.WARNING, "PacketEvents could not be started, stack names are disabled", t);
-			}
-		}
+		startPackets(1);
 		GeneralListeners listeners = new GeneralListeners(manager);
 		Bukkit.getPluginManager().registerEvents(listeners, this);
 		listeners.register();
@@ -100,11 +126,19 @@ public class Core extends JavaPlugin {
 
 	private void shutdownPackets() {
 		try {
-			if (manager != null && manager.visuals != null) manager.visuals.close();
-			if (packets) PacketEvents.getAPI().terminate();
+			if (manager != null && manager.visuals != null) {
+				manager.visuals.close();
+				manager.visuals = null;
+			}
+			if (packets) {
+				PacketEvents.getAPI().terminate();
+				// terminate() leaves the injection in place when the start failed halfway
+				PacketEvents.getAPI().getInjector().uninject();
+			}
 		} catch (Throwable t) {
 			getLogger().log(Level.WARNING, "PacketEvents could not be stopped", t);
 		}
+		dropHandlers();
 	}
 
 	public void reloadPlugin() {

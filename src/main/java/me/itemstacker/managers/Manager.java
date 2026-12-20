@@ -260,13 +260,10 @@ public final class Manager {
 			boolean mergeable = eligible(item, stack);
 			if (!mergeable && extra <= 0) continue;
 			Location at = item.getLocation();
-			Group group = new Group(item, stack, mergeable);
+			Group group = new Group(item, stack, mergeable, cfg.mark(item));
 			group.extra = extra;
 			group.total = stack.getAmount() + extra;
-			if (cfg.timerActive) {
-				int lived = item.getTicksLived();
-				group.lastSeconds = lived < 0 ? 0 : Math.max(0, platform.despawnRate(at.getWorld()) - lived) / 20;
-			}
+			if (cfg.timerActive) group.lastSeconds = secondsLeft(item);
 			group.dirty = announce;
 			groups.put(group.id, group);
 			place(group, at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
@@ -290,15 +287,12 @@ public final class Manager {
 		Location at = item.getLocation();
 		World world = at.getWorld();
 		int cx = at.getBlockX() >> 4, cz = at.getBlockZ() >> 4;
-		Group group = new Group(item, stack, true);
+		Group group = new Group(item, stack, true, c.mark(item));
 		group.x = at.getX();
 		group.y = at.getY();
 		group.z = at.getZ();
 		group.total = stack.getAmount();
-		if (c.timerActive) {
-			int lived = item.getTicksLived();
-			group.lastSeconds = lived < 0 ? 0 : Math.max(0, platform.despawnRate(world) - lived) / 20;
-		}
+		if (c.timerActive) group.lastSeconds = secondsLeft(item);
 		if (c.mergeOnSpawn) {
 			long limit = c.limit(group.type);
 			double radius = (double) c.distance * c.distance;
@@ -460,8 +454,7 @@ public final class Manager {
 		group.total = item.getItemStack().getAmount() + group.extra;
 		if (group.shown >= 0 && group.shown != group.total) group.dirty = true;
 		if (cfg.timerActive) {
-			int lived = item.getTicksLived();
-			long seconds = lived < 0 ? 0 : Math.max(0, platform.despawnRate(bucket.world) - lived) / 20;
+			long seconds = secondsLeft(item);
 			if (group.lastSeconds != seconds) {
 				group.lastSeconds = seconds;
 				// new drops start with shown == -1 (name only set by the spawn packet), so the
@@ -510,7 +503,7 @@ public final class Manager {
 	}
 
 	private boolean match(Group a, Group b, long limit, double radius) {
-		if (a == b || b.dead || !b.mergeable || b.hash != a.hash || b.type != a.type || b.data != a.data || b.total >= limit) return false;
+		if (a == b || b.dead || !b.mergeable || b.hash != a.hash || !b.mark.equals(a.mark) || b.type != a.type || b.data != a.data || b.total >= limit) return false;
 		double dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
 		return dx * dx + dy * dy + dz * dz <= radius;
 	}
@@ -553,8 +546,16 @@ public final class Manager {
 		merged.increment();
 	}
 
+	/** The merged item keeps the longest remaining time, including the negative ages other plugins use to delay despawn. */
 	private void age(Item keep, Item other) {
-		keep.setTicksLived(Math.max(1, Math.min(keep.getTicksLived(), other.getTicksLived())));
+		int mine = platform.age(keep), age = Math.min(mine, platform.age(other));
+		if (age < mine) platform.age(keep, age);
+	}
+
+	private long secondsLeft(Item item) {
+		int lived = platform.age(item);
+		// -32768 is the vanilla "never despawns" age: there is no time to show
+		return lived <= Short.MIN_VALUE ? 0 : Math.max(0, platform.despawnRate(item) - lived) / 20;
 	}
 
 	private void set(Group group, long total) {

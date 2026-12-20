@@ -237,6 +237,60 @@ public final class Platform {
 		return rate;
 	}
 
+	/** Ticks this very item lasts: forks give some materials their own time. Falls back to the world value. */
+	public int despawnRate(Item item) {
+		try {
+			Object handle = handle(item);
+			Field field = RATE.get(handle.getClass());
+			if (field != null) {
+				int rate = field.getInt(handle);
+				if (rate > 0) return rate;
+			}
+		} catch (ReflectiveOperationException | RuntimeException ignored) {
+		}
+		return despawnRate(item.getWorld());
+	}
+
+	/**
+	 * The age that makes the item despawn. On Paper it is not getTicksLived() (that one only counts ticks in the world), and
+	 * other plugins make it negative to delay the despawn. Servers without a readable field fall back to getTicksLived().
+	 */
+	public int age(Item item) {
+		try {
+			Object handle = handle(item);
+			return handle.getClass().getField("age").getInt(handle);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return item.getTicksLived();
+		}
+	}
+
+	/** setTicksLived refuses negative values, so the age is written to the server entity. */
+	public void age(Item item, int age) {
+		try {
+			Object handle = handle(item);
+			handle.getClass().getField("age").setInt(handle, age);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			item.setTicksLived(Math.max(1, age));
+		}
+	}
+
+	private static Object handle(Item item) throws ReflectiveOperationException {
+		return item.getClass().getMethod("getHandle").invoke(item);
+	}
+
+	private static final ClassValue<Field> RATE = new ClassValue<Field>() {
+		@Override
+		protected Field computeValue(Class<?> type) {
+			try {
+				Field field = type.getDeclaredField("despawnRate");
+				field.setAccessible(true);
+				return field;
+			} catch (NoSuchFieldException | RuntimeException e) {
+				return null;
+			}
+		}
+	};
+
 	public void clearRates() {
 		despawnRates.clear();
 	}

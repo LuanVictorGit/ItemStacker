@@ -35,6 +35,7 @@ public final class Group {
 	public final int hash;
 	public final String label;
 	public final boolean mergeable;
+	final String mark;
 
 	Manager.Bucket bucket;
 	double x, y, z;
@@ -46,8 +47,9 @@ public final class Group {
 	public volatile View view;
 	public volatile boolean named;
 
-	Group(Item item, ItemStack stack, boolean mergeable) {
+	Group(Item item, ItemStack stack, boolean mergeable, String mark) {
 		this.item = item;
+		this.mark = mark;
 		this.mergeable = mergeable;
 		id = item.getEntityId();
 		uuid = item.getUniqueId();

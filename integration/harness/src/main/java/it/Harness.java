@@ -148,9 +148,20 @@ public class Harness extends JavaPlugin implements org.bukkit.event.Listener {
 
 	private final Map<Material, AtomicLong> mobDrops = new java.util.concurrent.ConcurrentHashMap<>();
 	private volatile int delivered = -1;
+	/** Not zero: items spawned now are tagged and aged like another plugin's death drops. */
+	private volatile int deathAge;
 
 	@org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
 	public void onSpawn(org.bukkit.event.entity.ItemSpawnEvent event) {
+		if (deathAge != 0) {
+			try {
+				Item item = event.getEntity();
+				Item.class.getMethod("addScoreboardTag", String.class).invoke(item, "it_death");
+				field(item, "age").setInt(handle(item), deathAge);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
 		if (event.getEntity().getItemStack().getType() == Material.LAPIS_BLOCK) delivered = event.getEntity().getItemStack().getAmount();
 	}
 
@@ -162,9 +173,34 @@ public class Harness extends JavaPlugin implements org.bukkit.event.Listener {
 
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+		if (args.length > 0 && args[0].equals("stale")) {
+			log("STALE handlers added to " + leaveStaleHandlers() + " channel(s)");
+			return true;
+		}
 		world = Bukkit.getWorlds().get(0);
 		start(args.length == 0 ? "main" : args[0]);
 		return true;
+	}
+
+	/** What a PacketEvents instance that failed halfway leaves in every connection. */
+	int leaveStaleHandlers() {
+		int channels = 0;
+		try {
+			Object server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
+			Object listener = server.getClass().getMethod("getConnection").invoke(server);
+			Field field = listener.getClass().getDeclaredField("connections");
+			field.setAccessible(true);
+			for (Object connection : (List<?>) field.get(listener)) {
+				io.netty.channel.Channel channel = (io.netty.channel.Channel) connection.getClass().getField("channel").get(connection);
+				for (String name : new String[] { "pe-decoder-itemstacker", "pe-encoder-itemstacker" }) {
+					if (channel.pipeline().context(name) == null) channel.pipeline().addLast(name, new io.netty.channel.ChannelDuplexHandler());
+				}
+				channels++;
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+		return channels;
 	}
 
 	void log(String line) {
@@ -374,6 +410,43 @@ public class Harness extends JavaPlugin implements org.bukkit.event.Listener {
 		}
 	}
 
+	static Object handle(Item item) throws ReflectiveOperationException {
+		return item.getClass().getMethod("getHandle").invoke(item);
+	}
+
+	static Field field(Item item, String name) throws ReflectiveOperationException {
+		Field field = handle(item).getClass().getDeclaredField(name);
+		field.setAccessible(true);
+		return field;
+	}
+
+	void deathDrop(Location at, Material type, int amount, int age) {
+		deathAge = age;
+		try {
+			drop(at, type, amount);
+		} finally {
+			deathAge = 0;
+		}
+	}
+
+	static int ageOf(Item item) {
+		try {
+			return field(item, "age").getInt(handle(item));
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Seconds ItemStacker shows for the item, or -1 when it does not track it. */
+	long secondsShown(Item item) {
+		try {
+			Object group = groupOf.invoke(manager, item.getEntityId());
+			return group == null ? -1 : group.getClass().getField("lastSeconds").getLong(group);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	Player anyPlayer() {
 		for (Player player : Bukkit.getOnlinePlayers()) return player;
 		return null;
@@ -387,6 +460,39 @@ public class Harness extends JavaPlugin implements org.bukkit.event.Listener {
 				List<Item> l = a.find(Material.COBBLESTONE);
 				long t = sum(l);
 				a.finish(l.size() == 1 && t == 640 && maxPhysical(l) == 64, "entities=" + l.size() + " total=" + t + " physical=" + maxPhysical(l));
+			});
+		});
+		add("main", "death-tagged", -9, -9, a -> {
+			try {
+				Item.class.getMethod("addScoreboardTag", String.class);
+			} catch (NoSuchMethodException e) {
+				a.finish(true, "skipped: no scoreboard tags on this server");
+				return;
+			}
+			Location at = a.at(0, 0);
+			drop(at, Material.SLIME_BALL, 128);
+			deathDrop(at, Material.SLIME_BALL, 64, -5000);
+			drop(at, Material.CLAY_BALL, 5);
+			try {
+				for (Item item : a.find(Material.CLAY_BALL)) field(item, "despawnRate").setInt(handle(item), 1200);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+			a.later(5, () -> deathDrop(at, Material.SLIME_BALL, 256, -7800));
+			a.later(60, () -> {
+				List<Item> tagged = new ArrayList<>(), plain = new ArrayList<>();
+				for (Item item : a.find(Material.SLIME_BALL)) (ageOf(item) < 0 ? tagged : plain).add(item);
+				List<Item> own = a.find(Material.CLAY_BALL);
+				int rate = 6000;
+				int age = tagged.size() == 1 ? ageOf(tagged.get(0)) : 0;
+				long shown = tagged.size() == 1 ? secondsShown(tagged.get(0)) : -1;
+				long plainShown = plain.size() == 1 ? secondsShown(plain.get(0)) : -1;
+				long ownShown = own.size() == 1 ? secondsShown(own.get(0)) : -1;
+				boolean ok = tagged.size() == 1 && sum(tagged) == 320 && plain.size() == 1 && sum(plain) == 128
+						&& age >= -7800 && age <= -7700 && Math.abs(shown - (rate - age) / 20) <= 1
+						&& plainShown >= 290 && plainShown <= 300 && ownShown >= 50 && ownShown <= 60;
+				a.finish(ok, "tagged entities=" + tagged.size() + " total=" + sum(tagged) + " age=" + age + " shown=" + shown + "s; plain entities=" + plain.size()
+						+ " total=" + sum(plain) + " shown=" + plainShown + "s; own-rate shown=" + ownShown + "s");
 			});
 		});
 		add("main", "limit-split", 2, 0, a -> {

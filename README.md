@@ -119,6 +119,12 @@ mvn clean package
 
 Produces `target/ItemStacker-<version>.jar` (the shaded jar). The project targets Java 8 bytecode and is compiled against Spigot 1.8.8; every call to newer or platform specific API (Folia schedulers, persistent data, newer events) goes through `utils/Platform`.
 
+## 1.3
+
+* `separate_entity_tags`: items another plugin tagged (for example death drops kept longer) are named and stacked only among themselves, keeping their remaining time.
+* The countdown uses the age and despawn rate of each item.
+* Reloading with players online no longer leaves network handlers behind (`integration/reload.mjs <PlugManX.jar> [target] [extra jars]`).
+
 ## Tests
 
 * `mvn test`: unit tests for the platform independent logic (amount arithmetic, inventory filling, number formatting, configuration parsing) and a round trip of the name metadata for every protocol version PacketEvents knows.

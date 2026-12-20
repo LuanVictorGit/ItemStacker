@@ -31,6 +31,9 @@ const testConfig = `Config:
   displayname_always: true
   displayname_format: "&b{displayname} &a{amount}x"
   displayname_min_amount: 2
+  despawn_timer_active: true
+  separate_entity_tags:
+    - "it_death"
   view_range: 48
   visual_interval: 2
   delayCheckItems: 500

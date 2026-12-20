@@ -246,7 +246,7 @@ public final class Manager {
 
 	private boolean eligible(Item item, ItemStack stack) {
 		ConfigManager c = cfg;
-		return stack != null && stack.getAmount() > 0 && stack.getType() != Material.AIR && !c.ignores(item.getWorld()) && !c.blocks(stack)
+		return stack != null && stack.getAmount() > 0 && stack.getType() != Material.AIR && !c.ignores(item.getWorld()) && !c.ignores(item) && !c.blocks(stack)
 				&& (c.custom || !stack.hasItemMeta()) && (c.unstackable || stack.getMaxStackSize() > 1)
 				&& item.getPickupDelay() < Short.MAX_VALUE && item.getCustomName() == null && platform.owner(item) == null;
 	}

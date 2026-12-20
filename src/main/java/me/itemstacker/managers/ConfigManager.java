@@ -1,5 +1,6 @@
 package me.itemstacker.managers;
 
+import java.lang.reflect.Method;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -27,6 +29,8 @@ public final class ConfigManager {
 	private final Set<Material> allowed = EnumSet.noneOf(Material.class);
 	private final Map<Material, Set<Short>> blockedData = new EnumMap<>(Material.class);
 	private final Set<String> ignoredWorlds = new HashSet<>();
+	private final Set<String> ignoredTags = new HashSet<>();
+	private static final Method SCOREBOARD_TAGS = scoreboardTags();
 
 	public ConfigManager(Plugin plugin) {
 		ConfigurationSection section = plugin.getConfig().getConfigurationSection("Config");
@@ -55,6 +59,7 @@ public final class ConfigManager {
 		defaultLimit = Math.max(1, API.clamp(section.getLong("stack_size")));
 
 		for (String world : section.getStringList("ignored_worlds")) ignoredWorlds.add(world.trim().toLowerCase(Locale.ROOT));
+		for (String entityTag : section.getStringList("ignore_entity_tags")) ignoredTags.add(entityTag.trim());
 
 		ConfigurationSection perMaterial = section.getConfigurationSection("stack_limits");
 		if (perMaterial != null) {
@@ -107,5 +112,25 @@ public final class ConfigManager {
 
 	public boolean ignores(World world) {
 		return !ignoredWorlds.isEmpty() && ignoredWorlds.contains(world.getName().toLowerCase(Locale.ROOT));
+	}
+
+	/** Item entities carrying one of these scoreboard tags belong to another system and are left alone. */
+	public boolean ignores(Entity entity) {
+		if (ignoredTags.isEmpty() || SCOREBOARD_TAGS == null) return false;
+		try {
+			for (Object entityTag : (Set<?>) SCOREBOARD_TAGS.invoke(entity)) if (ignoredTags.contains(entityTag)) return true;
+		} catch (ReflectiveOperationException e) {
+			return false;
+		}
+		return false;
+	}
+
+	/** Looked up by name: the plugin still builds against an API older than scoreboard tags. */
+	private static Method scoreboardTags() {
+		try {
+			return Entity.class.getMethod("getScoreboardTags");
+		} catch (NoSuchMethodException e) {
+			return null;
+		}
 	}
 }

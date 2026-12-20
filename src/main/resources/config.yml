@@ -30,6 +30,10 @@ Config:
     # Worlds where items are never stacked (names are case-insensitive).
     ignored_worlds: []
 
+    # Item entities with one of these scoreboard tags are never stacked nor named (for example,
+    # drops that another plugin keeps on the ground for longer).
+    ignore_entity_tags: []
+
     # Stack items that carry custom metadata (names, lore, enchantments, plugin data).
     #   • Only items that are exactly identical (ItemStack#isSimilar) are ever merged.
     #   • false = items with metadata are left to the vanilla behavior.

@@ -636,6 +636,31 @@ public class Harness extends JavaPlugin implements org.bukkit.event.Listener {
 				a.finish(l.size() == 1 && sum(l) == 200 && maxPhysical(l) <= 64, "entities=" + l.size() + " total=" + sum(l) + " physical=" + maxPhysical(l));
 			});
 		});
+		// A vertical farm: a pile resting on a ledge beside the shaft must not swallow the drops that fall past it.
+		add("main", "vertical-farm", 12, 12, a -> {
+			Location floor = a.at(0, 0);
+			int x = floor.getBlockX(), y = floor.getBlockY(), z = floor.getBlockZ();
+			world.getBlockAt(x + 1, y + 4, z).setType(Material.STONE);
+			org.bukkit.util.Vector still = new org.bukkit.util.Vector(0, 0, 0);
+			world.dropItem(new Location(world, x + 1.5, y + 5.05, z + 0.5), new ItemStack(Material.CLAY_BALL, 20)).setVelocity(still);
+			a.later(40, () -> {
+				// One drop from far above the ledge, one from just under its top.
+				world.dropItem(new Location(world, x + 0.5, y + 9, z + 0.5), new ItemStack(Material.CLAY_BALL, 10)).setVelocity(still);
+				world.dropItem(new Location(world, x + 0.5, y + 4.6, z + 0.5), new ItemStack(Material.CLAY_BALL, 10)).setVelocity(still);
+				a.later(100, () -> {
+					long ledge = 0, bottom = 0;
+					int bottomPiles = 0;
+					for (Item item : a.find(Material.CLAY_BALL)) {
+						if (item.getLocation().getY() > y + 3) ledge += total(item);
+						else {
+							bottom += total(item);
+							bottomPiles++;
+						}
+					}
+					a.finish(ledge == 20 && bottom == 20 && bottomPiles == 1, "ledge=" + ledge + " bottom=" + bottom + " bottomPiles=" + bottomPiles);
+				});
+			});
+		});
 		add("main", "dropper", 4, 2, a -> {
 			Location at = a.at(0, 0);
 			drop(at, Material.PRISMARINE, 640);

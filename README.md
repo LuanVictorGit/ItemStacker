@@ -36,6 +36,7 @@ Every key lives under `Config:` in `config.yml` and is documented in the file. K
 | `stack_size` | `100000` | Maximum amount represented by one pile (any value up to 2^61) |
 | `stack_limits` | `{}` | Per-material limit, e.g. `DIAMOND: 5000` |
 | `stack_distance` | `8` | Merge radius in blocks (1-32) |
+| `stack_height` | `1.5` | Largest height difference between stacked items; a drop is never pulled up into a pile, and falling items wait until they rest |
 | `delayCheckItems` | `3000` | Milliseconds before a freshly dropped item is merged |
 | `merge_on_spawn` | `true` | Absorb a dropped item into a nearby pile before its entity exists |
 | `blacklist` | `diamond_sword` | Materials that are never stacked (`name`, or legacy `id`/`id>data`) |

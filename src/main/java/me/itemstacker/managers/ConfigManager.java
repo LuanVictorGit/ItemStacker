@@ -24,6 +24,8 @@ public final class ConfigManager {
 	public final boolean nameActive, nameAlways, timerActive, sound, debug, mergeOnSpawn, custom, unstackable;
 	public final int distance, minShown, viewRange, visualTicks, budget, queueLimit, rescan, save;
 	public final long mergeDelay, defaultLimit, slice;
+	/** Largest difference in height between two items that are stacked together. */
+	public final double height;
 
 	private final Map<Material, Long> limits = new EnumMap<>(Material.class);
 	private final Set<Material> blocked = EnumSet.noneOf(Material.class);
@@ -50,6 +52,7 @@ public final class ConfigManager {
 		custom = section.getBoolean("stack_custom_items");
 		unstackable = section.getBoolean("stack_unstackable_items");
 		distance = Math.max(1, Math.min(32, section.getInt("stack_distance")));
+		height = Math.max(0.5, Math.min(32, section.getDouble("stack_height", 1.5)));
 		viewRange = Math.max(8, Math.min(128, section.getInt("view_range")));
 		visualTicks = Math.max(1, section.getInt("visual_interval"));
 		budget = Math.max(16, section.getInt("budget"));

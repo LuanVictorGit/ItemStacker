@@ -113,6 +113,10 @@ Config:
     # Maximum distance (in blocks, up to 32) to merge stacked items.
     stack_distance: 8
 
+    # Largest difference in height (in blocks, 0.5-32) between items that are stacked together.
+    # Keeps a pile resting on a ledge from swallowing the drops that fall past it in a vertical farm.
+    stack_height: 1.5
+
     # Merge a dropped item into a nearby stack the moment it spawns, so no new entity
     # is created at all. false = items are merged after delayCheckItems.
     merge_on_spawn: true

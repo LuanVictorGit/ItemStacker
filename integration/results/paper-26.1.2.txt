@@ -2,24 +2,25 @@ PASS spawn-merge entities=1 total=640 physical=64
 PASS limit-split totals=[600, 1000]
 PASS oversized-drop entities=1 total=200 physical=64
 PASS merge-event-guard cancelled=true total=192
-PASS hopper-empty hopper=320 pile=320 ticks=40 trace=128,320, items=3083:64+256@36,-60.3125,24 hopperBlock=36,-61,24
+PASS hopper-empty hopper=320 pile=320 ticks=40 trace=192,320, items=3085:64+256@36,-60.3125,24 hopperBlock=36,-61,24
 PASS death-tagged tagged entities=1 total=320 age=-7745 shown=687s; plain entities=1 total=128 shown=297s; own-rate shown=57s
 PASS incompatible stone entities=4/4 total=50 pickaxe entities=2 total=3
 PASS cross-chunk entities=1 total=128
 PASS blacklist-world entities=2 tracked=false
-PASS block-drops books=150 entities=2
+PASS block-drops books=150 entities=1
 PASS big-quantity totals=[28000, 100000] physical=64
 PASS thresholds 65=65 127=127 128=128 32767=32767 32768=32768
-PASS mob-drops PORKCHOP dropped=61 pile=61 entities=1
+PASS mob-drops PORKCHOP dropped=66 pile=66 entities=1
 PASS dropper pile=650 entities=1 left=0
 PASS dispenser pile=650 entities=1 left=0
+PASS vertical-farm ledge=20 bottom=20 bottomPiles=1
 PASS hopper-partial hopper=64 pile=306 diamonds=256
 PASS vanilla-merge entities=1 total=60 vanillaMerged=true
 PASS vanilla-control entities=1 total=60 vanillaMerged=true (platform behavior without the plugin)
 PASS group-cleanup tracked=5/5 leaked=0 ticks=20 trace=0,
 PASS chunk-unload-reload before=512 unloaded=false/true after=512 tracked=true controlSwords=1 entitiesInChunk=2
-PASS stress spawnMergeMs=150 spawnMergeEntities=10 spawnMergeTotal=27025 entitiesBefore=6000 entitiesAfter=12 totalBefore=27025 totalAfter=27025 ticksToConverge=20 worstTickMs=130 Name updates: 224 | Runs: 666 | Avg: 288us | Worst: 100457us
-PASS millions spawnMs=514 entities=50 total=5000000 physical=64 Groups: 93 | Hidden items: 5221463 | Queue: 1
+PASS stress spawnMergeMs=154 spawnMergeEntities=10 spawnMergeTotal=27025 entitiesBefore=6000 entitiesAfter=10 totalBefore=27025 totalAfter=27025 ticksToConverge=20 worstTickMs=190 Name updates: 351 | Runs: 722 | Avg: 335us | Worst: 132475us
+PASS millions spawnMs=393 entities=50 total=5000000 physical=64 Groups: 93 | Hidden items: 5221495 | Queue: 1
 PASS pickup-control sword=1 apple=3
 PASS pickup-bulk inventory=2304/2304 pile=2696/2696
 PASS pickup-partial inventory=314/314 pile=686/686
@@ -30,11 +31,11 @@ PASS pickup-truncated-40 inventory=40/40 pile=460/460
 PASS pickup-vanilla-partial inventory=10/10 pile=40/40
 PASS visual-create total=1000
 PASS visual-clear total=1
-PASS visual-retrack id=93533
-PASS visual-bot-live entity=93533 expected=1000x seen={"type":"compound","value":{"text":{"type":"string","value":""},"extra":{"type":"list","value":{"type":"compound","value":[{"text":{"type":"string","value":"Eme visible=true
-PASS visual-bot-name-cleared entity=93549 sawNameBefore=true lastName=null visible=false
-PASS visual-bot-retrack entity=93533 expected=1000x updatesAfterReturn=8
-PASS visual-bot-late-join entity=93533 expected=1000x seen={"type":"compound","value":{"text":{"type":"string","value":""},"extra":{"type":"list","value":{"type":"compound","value":[{"text":{"type":"string","value":"Eme visible=true
+PASS visual-retrack id=93531
+PASS visual-bot-live entity=93531 expected=1000x seen={"type":"compound","value":{"text":{"type":"string","value":""},"extra":{"type":"list","value":{"type":"compound","value":[{"text":{"type":"string","value":"Eme visible=true
+PASS visual-bot-name-cleared entity=93547 sawNameBefore=true lastName=null visible=false
+PASS visual-bot-retrack entity=93531 expected=1000x updatesAfterReturn=7
+PASS visual-bot-late-join entity=93531 expected=1000x seen={"type":"compound","value":{"text":{"type":"string","value":""},"extra":{"type":"list","value":{"type":"compound","value":[{"text":{"type":"string","value":"Eme visible=true
 PASS persist-create hay=7777 stone=3000
 PASS persist-verify hay=7777/7777 stone=3000/3000 tracked=true
-paper-26.1.2: 39 passed, 0 failed
+paper-26.1.2: 40 passed, 0 failed

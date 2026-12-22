@@ -298,7 +298,8 @@ public final class Manager {
 			double radius = (double) c.distance * c.distance;
 			Location scratch = new Location(world, 0, 0, 0);
 			Group[] hit = new Group[1];
-			around(new Bucket(world, cx, cz), 0, other -> usable(group, other, limit, radius, scratch, stack) && (hit[0] = other) != null);
+			around(new Bucket(world, cx, cz), 0,
+					other -> usable(group, other, limit, radius, scratch, stack) && lands(world, group, other) && (hit[0] = other) != null);
 			Group target = hit[0];
 			long move = target == null ? 0 : Math.min(stack.getAmount(), API.room(target.total, limit));
 			if (move > 0) {
@@ -505,7 +506,29 @@ public final class Manager {
 	private boolean match(Group a, Group b, long limit, double radius) {
 		if (a == b || b.dead || !b.mergeable || b.hash != a.hash || !b.mark.equals(a.mark) || b.type != a.type || b.data != a.data || b.total >= limit) return false;
 		double dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-		return dx * dx + dy * dy + dz * dz <= radius;
+		return Math.abs(dy) <= cfg.height && dx * dx + dy * dy + dz * dz <= radius;
+	}
+
+	/**
+	 * Whether a new drop will come to rest where the pile is. The radius alone would pull every drop of a vertical farm into a
+	 * pile stuck on a ledge: an item never goes up, and it only reaches the pile's level if there is floor under it there.
+	 */
+	private boolean lands(World world, Group drop, Group pile) {
+		if (pile.y - drop.y > 0.5) return false;
+		Material floor = world.getBlockAt(floor(drop.x), floor(pile.y - 0.05), floor(drop.z)).getType();
+		// cactus is solid, but an item that touches it is destroyed instead of resting on it
+		return floor.isSolid() && !floor.name().equals("CACTUS");
+	}
+
+	/** An item in free fall is left alone until it rests: merging it would move it away from where it is going. */
+	private boolean falling(World world, Group group) {
+		Item item = group.item;
+		return !item.isOnGround() && item.getVelocity().getY() < -0.1
+				&& !world.getBlockAt(floor(group.x), floor(group.y), floor(group.z)).isLiquid();
+	}
+
+	private static int floor(double value) {
+		return (int) Math.floor(value);
 	}
 
 	private boolean usable(Group a, Group b, long limit, double radius, Location loc, ItemStack sample) {
@@ -515,11 +538,16 @@ public final class Manager {
 	private void scan(Bucket home, int index, Location loc) {
 		Group a = home.list.get(index);
 		if (!live(a, loc)) return;
+		if (falling(home.world, a)) {
+			// look again shortly, once it has landed
+			enqueueMerge(home, cfg.mergeDelay);
+			return;
+		}
 		long limit = cfg.limit(a.type);
 		double radius = (double) cfg.distance * cfg.distance;
 		ItemStack sample = a.item.getItemStack();
 		around(home, index + 1, b -> {
-			if (usable(a, b, limit, radius, loc, sample)) {
+			if (usable(a, b, limit, radius, loc, sample) && !falling(home.world, b)) {
 				boolean keep = a.total > b.total || a.total == b.total && a.id < b.id;
 				move(keep ? a : b, keep ? b : a, limit);
 			}

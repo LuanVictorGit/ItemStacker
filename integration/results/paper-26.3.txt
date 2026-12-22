@@ -2,24 +2,25 @@ PASS spawn-merge entities=1 total=640 physical=64
 PASS limit-split totals=[600, 1000]
 PASS oversized-drop entities=1 total=200 physical=64
 PASS merge-event-guard cancelled=true total=192
+PASS hopper-empty hopper=320 pile=320 ticks=40 trace=192,320, items=3084:64+256@36,-60.3125,24 hopperBlock=36,-61,24
 PASS death-tagged tagged entities=1 total=320 age=-7745 shown=687s; plain entities=1 total=128 shown=297s; own-rate shown=57s
 PASS incompatible stone entities=4/4 total=50 pickaxe entities=2 total=3
 PASS cross-chunk entities=1 total=128
 PASS blacklist-world entities=2 tracked=false
-PASS hopper-empty hopper=320 pile=320 ticks=60 trace=128,256,320, items=3082:64+256@36,-60.3125,24 hopperBlock=36,-61,24
 PASS block-drops books=150 entities=1
 PASS big-quantity totals=[28000, 100000] physical=64
 PASS thresholds 65=65 127=127 128=128 32767=32767 32768=32768
-PASS mob-drops PORKCHOP dropped=64 pile=64 entities=1
+PASS mob-drops PORKCHOP dropped=69 pile=69 entities=1
 PASS dropper pile=650 entities=1 left=0
 PASS dispenser pile=650 entities=1 left=0
+PASS vertical-farm ledge=20 bottom=20 bottomPiles=1
 PASS hopper-partial hopper=64 pile=306 diamonds=256
 PASS vanilla-merge entities=1 total=60 vanillaMerged=true
 PASS vanilla-control entities=1 total=60 vanillaMerged=true (platform behavior without the plugin)
 PASS group-cleanup tracked=5/5 leaked=0 ticks=20 trace=0,
 PASS chunk-unload-reload before=512 unloaded=false/true after=512 tracked=true controlSwords=1 entitiesInChunk=2
-PASS stress spawnMergeMs=152 spawnMergeEntities=10 spawnMergeTotal=27025 entitiesBefore=6000 entitiesAfter=10 totalBefore=27025 totalAfter=27025 ticksToConverge=20 worstTickMs=122 Name updates: 0 | Runs: 666 | Avg: 185us | Worst: 88566us
-PASS millions spawnMs=680 entities=50 total=5000000 physical=64 Groups: 91 | Hidden items: 5221493 | Queue: 1
+PASS stress spawnMergeMs=131 spawnMergeEntities=10 spawnMergeTotal=27025 entitiesBefore=6000 entitiesAfter=12 totalBefore=27025 totalAfter=27025 ticksToConverge=20 worstTickMs=100 Name updates: 0 | Runs: 717 | Avg: 189us | Worst: 70768us
+PASS millions spawnMs=425 entities=50 total=5000000 physical=64 Groups: 95 | Hidden items: 5221397 | Queue: 1
 PASS persist-create hay=7777 stone=3000
 PASS persist-verify hay=7777/7777 stone=3000/3000 tracked=true
-paper-26.3: 24 passed, 0 failed
+paper-26.3: 25 passed, 0 failed
